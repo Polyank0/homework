@@ -1,0 +1,17 @@
+// Грамматика учебного конфигурационного языка (вариант 28) для Lark.
+
+start: value*
+
+?value: NUMBER      -> number
+      | array
+
+array: ARRAY_OPEN value* ARRAY_CLOSE
+
+ARRAY_OPEN: "'("
+ARRAY_CLOSE: ")"
+NUMBER: /[+-]?\d+/
+COMMENT: /;[^\n]*/
+
+%import common.WS
+%ignore WS
+%ignore COMMENT
