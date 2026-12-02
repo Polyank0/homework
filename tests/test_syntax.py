@@ -33,11 +33,11 @@ class SyntaxTest(unittest.TestCase):
 
     def test_expression(self) -> None:
         """Выражение: токены по порядку и место в тексте."""
-        expression = parse("\n  $[a 1 + 2 *]")[0]
+        expression = parse("\n  $[a 1 + mod() abs()]")[0]
         self.assertIsInstance(expression, Expression)
         self.assertEqual(
             [str(token) for token in expression.tokens],
-            ["a", "1", "+", "2", "*"],
+            ["a", "1", "+", "mod()", "abs()"],
         )
         self.assertEqual((expression.line, expression.column), (2, 3))
 

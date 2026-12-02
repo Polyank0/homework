@@ -13,7 +13,7 @@ from lark import Token
 from src.errors import TranslationError
 from src.syntax import Declaration, Expression, Statement, Value
 
-RESERVED = ("let",)
+RESERVED = ("let", "mod", "abs")
 
 
 def divide(left: int, right: int) -> int:
@@ -23,12 +23,21 @@ def divide(left: int, right: int) -> int:
     return left // right
 
 
+def remainder(left: int, right: int) -> int:
+    """Остаток от деления, как % в Python."""
+    if right == 0:
+        raise ZeroDivisionError
+    return left % right
+
+
 BINARY: Dict[str, Callable[[int, int], int]] = {
     "+": lambda left, right: left + right,
     "-": lambda left, right: left - right,
     "*": lambda left, right: left * right,
     "/": divide,
+    "mod()": remainder,
 }
+UNARY: Dict[str, Callable[[int], int]] = {"abs()": abs}
 
 
 @dataclass
@@ -61,6 +70,10 @@ class Evaluator:
     def constant(self, token: Token) -> object:
         """Значение константы по имени."""
         name = str(token)
+        if name in ("mod", "abs"):
+            raise TranslationError(
+                f"{where(token)}: write {name}() with parentheses"
+            )
         if name not in self.constants:
             raise TranslationError(
                 f"{where(token)}: constant '{name}' is not declared"
@@ -81,8 +94,11 @@ class Evaluator:
         return operand
 
     def apply(self, stack: list, token: Token) -> None:
-        """Выполняет операцию над двумя числами с вершины стека."""
+        """Выполняет операцию или функцию над вершиной стека."""
         name = str(token)
+        if name in UNARY:
+            stack.append(UNARY[name](self.pop_number(stack, token)))
+            return
         right = self.pop_number(stack, token)
         left = self.pop_number(stack, token)
         try:

@@ -13,12 +13,13 @@ declaration: "let" NAME "=" value
 
 array: ARRAY_OPEN value* ARRAY_CLOSE
 
-expression: EXPR_OPEN (NUMBER | NAME | OPERATOR)* EXPR_CLOSE
+expression: EXPR_OPEN (NUMBER | NAME | OPERATOR | FUNCTION)* EXPR_CLOSE
 
 ARRAY_OPEN: "'("
 ARRAY_CLOSE: ")"
 EXPR_OPEN: "$["
 EXPR_CLOSE: "]"
+FUNCTION.2: /(mod|abs)\(\)/
 OPERATOR: "+" | "-" | "*" | "/"
 NUMBER: /[+-]?\d+/
 NAME: /[a-zA-Z][_a-zA-Z0-9]*/

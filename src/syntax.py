@@ -30,6 +30,7 @@ READABLE = {
     "EXPR_OPEN": "$[",
     "EXPR_CLOSE": "]",
     "OPERATOR": "operator + - * /",
+    "FUNCTION": "mod() or abs()",
     "EQUAL": "=",
     "LET": "let",
     "$END": "end of input",
