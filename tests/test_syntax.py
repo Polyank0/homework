@@ -3,7 +3,7 @@
 import unittest
 
 from src.errors import TranslationError
-from src.syntax import parse
+from src.syntax import Declaration, parse
 
 
 class SyntaxTest(unittest.TestCase):
@@ -24,6 +24,20 @@ class SyntaxTest(unittest.TestCase):
         self.assertEqual(parse("'( )"), [[]])
         self.assertEqual(parse("'( 1 '( 2 '( ) ) 3 )"), [[1, [2, []], 3]])
 
+    def test_declaration(self) -> None:
+        """Объявление константы."""
+        statement = parse("let max_size2 = '( 1 )")[0]
+        self.assertIsInstance(statement, Declaration)
+        self.assertEqual(str(statement.name), "max_size2")
+        self.assertEqual(statement.value, [1])
+
+    def test_names(self) -> None:
+        """Имя с большими буквами, цифрами и _; слово let внутри имени."""
+        names = [str(item.name) for item in parse(
+            "let Alpha_1 = 1 let letter = 2 let model = 3"
+        )]
+        self.assertEqual(names, ["Alpha_1", "letter", "model"])
+
     def assert_syntax_error(self, text: str, message: str) -> None:
         """Проверяет, что текст отклонён с данным сообщением."""
         with self.assertRaises(TranslationError) as caught:
@@ -34,5 +48,9 @@ class SyntaxTest(unittest.TestCase):
         """Синтаксические ошибки с номером строки и столбца."""
         self.assert_syntax_error("'( 1 2", "line 1, column 7: unexpected end")
         self.assert_syntax_error("1\n$", "line 2, column 1: unexpected char")
-        self.assert_syntax_error("'( a )", "unexpected character 'a'")
+        self.assert_syntax_error("let = 5", "expected name")
+        self.assert_syntax_error("let x 5", "expected =")
+        self.assert_syntax_error("'( a )", "unexpected 'a'")
+        self.assert_syntax_error("let 1x = 2", "unexpected '1'")
+        self.assert_syntax_error("let x = let", "unexpected 'let'")
         self.assert_syntax_error("1.5", "unexpected character '.'")

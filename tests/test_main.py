@@ -38,17 +38,17 @@ class MainTest(unittest.TestCase):
     def test_writes_file(self) -> None:
         """XML записывается в файл, папки создаются."""
         path = self.output_path()
-        code, out, _ = self.launch("'( 1 )", path)
+        code, out, _ = self.launch("let a = 1", path)
         self.assertEqual(code, 0)
         self.assertIn("saved:", out)
-        self.assertIn("<value>", read(path))
+        self.assertIn('<constant name="a">', read(path))
 
     def test_error(self) -> None:
         """Ошибка: код 1, сообщение в потоке ошибок, файла нет."""
         path = self.output_path()
-        code, _, err = self.launch("1\n'( 2", path)
+        code, _, err = self.launch("let a = 1\nlet a = 2", path)
         self.assertEqual(code, 1)
-        self.assertIn("error: syntax error at line 2", err)
+        self.assertIn("error: line 2", err)
         self.assertFalse(os.path.exists(path))
 
     def test_decode(self) -> None:

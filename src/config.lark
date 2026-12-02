@@ -1,6 +1,11 @@
 // Грамматика учебного конфигурационного языка (вариант 28) для Lark.
 
-start: value*
+start: statement*
+
+?statement: declaration
+          | value
+
+declaration: "let" NAME "=" value
 
 ?value: NUMBER      -> number
       | array
@@ -10,6 +15,7 @@ array: ARRAY_OPEN value* ARRAY_CLOSE
 ARRAY_OPEN: "'("
 ARRAY_CLOSE: ")"
 NUMBER: /[+-]?\d+/
+NAME: /[a-zA-Z][_a-zA-Z0-9]*/
 COMMENT: /;[^\n]*/
 
 %import common.WS

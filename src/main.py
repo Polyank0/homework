@@ -11,6 +11,7 @@ import sys
 from typing import List
 
 from src.errors import TranslationError
+from src.evaluator import evaluate
 from src.syntax import parse
 from src.xml_writer import to_xml
 
@@ -50,7 +51,7 @@ def read_input() -> str:
 
 def translate(text: str) -> str:
     """Переводит текст конфигурации в XML."""
-    return to_xml(parse(text))
+    return to_xml(evaluate(parse(text)))
 
 
 def write_output(path: str, document: str) -> None:

@@ -1,11 +1,12 @@
 """Запись результата трансляции в формате XML.
 
 Число - <number>, массив - <array> с вложенными элементами,
-каждое значение верхнего уровня - <value>.
+константа - <constant name="...">, значение без имени - <value>.
 """
 
-from typing import List
 from xml.etree.ElementTree import Element, SubElement, indent, tostring
+
+from src.evaluator import Result
 
 INDENT = "  "
 
@@ -22,11 +23,14 @@ def value_element(value: object) -> Element:
     return element
 
 
-def to_xml(values: List[object]) -> str:
+def to_xml(result: Result) -> str:
     """Текст XML-документа с корнем <config>."""
     root = Element("config")
-    for value in values:
-        SubElement(root, "value").append(value_element(value))
+    for kind, name, value in result.entries:
+        entry = SubElement(root, kind)
+        if name:
+            entry.set("name", name)
+        entry.append(value_element(value))
     indent(root, space=INDENT)
     body = tostring(root, encoding="unicode")
     return '<?xml version="1.0" encoding="utf-8"?>\n' + body + "\n"

@@ -2,10 +2,11 @@
 
 Грамматика лежит в файле config.lark. Lark строит дерево разбора,
 класс ToSyntax превращает его в простые объекты: число - int,
-массив - list.
+массив - list, объявление - Declaration.
 """
 
 import os
+from dataclasses import dataclass
 from typing import List, Union
 
 from lark import Lark, Token, Transformer
@@ -23,20 +24,32 @@ GRAMMAR = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                        "config.lark")
 READABLE = {
     "NUMBER": "number",
+    "NAME": "name",
     "ARRAY_OPEN": "'(",
     "ARRAY_CLOSE": ")",
+    "EQUAL": "=",
+    "LET": "let",
     "$END": "end of input",
 }
 
 
+@dataclass
+class Declaration:
+    """Объявление константы: let имя = значение."""
+
+    name: Token
+    value: "Value"
+
+
 Value = Union[int, list]
+Statement = Union[Declaration, int, list]
 
 
 class ToSyntax(Transformer):
-    """Превращает дерево Lark в числа и списки."""
+    """Превращает дерево Lark в объекты Declaration и list."""
 
-    def start(self, children: list) -> List[Value]:
-        """Весь текст: список значений."""
+    def start(self, children: list) -> List[Statement]:
+        """Весь текст: список объявлений и значений."""
         return list(children)
 
     def number(self, children: list) -> int:
@@ -46,6 +59,10 @@ class ToSyntax(Transformer):
     def array(self, children: list) -> list:
         """Массив: значения между '( и )."""
         return [child for child in children if not isinstance(child, Token)]
+
+    def declaration(self, children: list) -> Declaration:
+        """Объявление константы."""
+        return Declaration(children[0], children[1])
 
 
 def make_parser() -> Lark:
@@ -98,8 +115,8 @@ def syntax_error(error: UnexpectedInput, text: str) -> TranslationError:
     return TranslationError(f"{where}: {describe(error)}\n{context}")
 
 
-def parse(text: str) -> List[Value]:
-    """Разбирает текст и возвращает список значений."""
+def parse(text: str) -> List[Statement]:
+    """Разбирает текст и возвращает список операторов."""
     try:
         tree = PARSER.parse(text)
     except UnexpectedInput as error:
