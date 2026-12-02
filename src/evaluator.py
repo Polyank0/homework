@@ -1,18 +1,34 @@
-"""Вычисления на этапе трансляции: таблица констант.
+"""Вычисления на этапе трансляции: константы и выражения $[...].
 
-Константы объявляются по порядку. Повторное объявление и
-зарезервированное слово в качестве имени - ошибки.
+Выражение записано в постфиксной форме: сначала операнды, потом
+операция. Вычисление идёт по стеку: число или имя константы кладётся
+на стек, операция снимает со стека аргументы и кладёт результат.
 """
 
 from dataclasses import dataclass, field
-from typing import Dict, List, Tuple
+from typing import Callable, Dict, List, Tuple
 
 from lark import Token
 
 from src.errors import TranslationError
-from src.syntax import Declaration, Statement, Value
+from src.syntax import Declaration, Expression, Statement, Value
 
 RESERVED = ("let",)
+
+
+def divide(left: int, right: int) -> int:
+    """Целочисленное деление с округлением вниз, как // в Python."""
+    if right == 0:
+        raise ZeroDivisionError
+    return left // right
+
+
+BINARY: Dict[str, Callable[[int, int], int]] = {
+    "+": lambda left, right: left + right,
+    "-": lambda left, right: left - right,
+    "*": lambda left, right: left * right,
+    "/": divide,
+}
 
 
 @dataclass
@@ -35,10 +51,67 @@ class Evaluator:
         self.constants: Dict[str, object] = {}
 
     def value(self, item: Value) -> object:
-        """Значение: число или массив (с вложенными массивами)."""
+        """Вычисляет значение: число, массив или выражение."""
+        if isinstance(item, Expression):
+            return self.expression(item)
         if isinstance(item, list):
             return [self.value(element) for element in item]
         return item
+
+    def constant(self, token: Token) -> object:
+        """Значение константы по имени."""
+        name = str(token)
+        if name not in self.constants:
+            raise TranslationError(
+                f"{where(token)}: constant '{name}' is not declared"
+            )
+        return self.constants[name]
+
+    def pop_number(self, stack: list, token: Token) -> int:
+        """Снимает со стека число для операции token."""
+        if not stack:
+            raise TranslationError(
+                f"{where(token)}: not enough operands for '{token}'"
+            )
+        operand = stack.pop()
+        if not isinstance(operand, int):
+            raise TranslationError(
+                f"{where(token)}: '{token}' needs numbers, got an array"
+            )
+        return operand
+
+    def apply(self, stack: list, token: Token) -> None:
+        """Выполняет операцию над двумя числами с вершины стека."""
+        name = str(token)
+        right = self.pop_number(stack, token)
+        left = self.pop_number(stack, token)
+        try:
+            stack.append(BINARY[name](left, right))
+        except ZeroDivisionError:
+            raise TranslationError(
+                f"{where(token)}: division by zero in '{token}'"
+            ) from None
+
+    def step(self, stack: list, token: Token) -> None:
+        """Обрабатывает один токен выражения."""
+        if token.type == "NUMBER":
+            stack.append(int(token))
+        elif token.type == "NAME":
+            stack.append(self.constant(token))
+        else:
+            self.apply(stack, token)
+
+    def expression(self, item: Expression) -> object:
+        """Вычисляет постфиксное выражение по стеку."""
+        stack: list = []
+        for token in item.tokens:
+            self.step(stack, token)
+        if len(stack) != 1:
+            raise TranslationError(
+                f"line {item.line}, column {item.column}: expression must "
+                f"give one value, got {len(stack)}"
+            )
+        return stack[0]
 
     def declare(self, declaration: Declaration) -> None:
         """Объявляет константу; повторное объявление - ошибка."""

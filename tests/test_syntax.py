@@ -3,7 +3,7 @@
 import unittest
 
 from src.errors import TranslationError
-from src.syntax import Declaration, parse
+from src.syntax import Declaration, Expression, parse
 
 
 class SyntaxTest(unittest.TestCase):
@@ -31,6 +31,22 @@ class SyntaxTest(unittest.TestCase):
         self.assertEqual(str(statement.name), "max_size2")
         self.assertEqual(statement.value, [1])
 
+    def test_expression(self) -> None:
+        """Выражение: токены по порядку и место в тексте."""
+        expression = parse("\n  $[a 1 + 2 *]")[0]
+        self.assertIsInstance(expression, Expression)
+        self.assertEqual(
+            [str(token) for token in expression.tokens],
+            ["a", "1", "+", "2", "*"],
+        )
+        self.assertEqual((expression.line, expression.column), (2, 3))
+
+    def test_expression_inside_array(self) -> None:
+        """Выражение внутри массива."""
+        array = parse("'( 1 $[x] )")[0]
+        self.assertEqual(array[0], 1)
+        self.assertIsInstance(array[1], Expression)
+
     def test_names(self) -> None:
         """Имя с большими буквами, цифрами и _; слово let внутри имени."""
         names = [str(item.name) for item in parse(
@@ -52,5 +68,6 @@ class SyntaxTest(unittest.TestCase):
         self.assert_syntax_error("let x 5", "expected =")
         self.assert_syntax_error("'( a )", "unexpected 'a'")
         self.assert_syntax_error("let 1x = 2", "unexpected '1'")
+        self.assert_syntax_error("$[ '( 1 ) ]", "unexpected ''('")
         self.assert_syntax_error("let x = let", "unexpected 'let'")
         self.assert_syntax_error("1.5", "unexpected character '.'")

@@ -9,11 +9,17 @@ declaration: "let" NAME "=" value
 
 ?value: NUMBER      -> number
       | array
+      | expression
 
 array: ARRAY_OPEN value* ARRAY_CLOSE
 
+expression: EXPR_OPEN (NUMBER | NAME | OPERATOR)* EXPR_CLOSE
+
 ARRAY_OPEN: "'("
 ARRAY_CLOSE: ")"
+EXPR_OPEN: "$["
+EXPR_CLOSE: "]"
+OPERATOR: "+" | "-" | "*" | "/"
 NUMBER: /[+-]?\d+/
 NAME: /[a-zA-Z][_a-zA-Z0-9]*/
 COMMENT: /;[^\n]*/

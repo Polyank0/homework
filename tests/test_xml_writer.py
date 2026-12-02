@@ -41,3 +41,8 @@ class XmlTest(unittest.TestCase):
         inner = array[1]
         self.assertEqual(inner[0].text, "2")
         self.assertEqual(len(inner[1]), 0)
+
+    def test_computed_values(self) -> None:
+        """В XML попадают уже вычисленные значения."""
+        root = document("let a = 5 let b = '( $[a 2 *] )")
+        self.assertEqual(root[1][0][0].text, "10")

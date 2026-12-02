@@ -2,7 +2,7 @@
 
 Грамматика лежит в файле config.lark. Lark строит дерево разбора,
 класс ToSyntax превращает его в простые объекты: число - int,
-массив - list, объявление - Declaration.
+массив - list, объявление - Declaration, выражение - Expression.
 """
 
 import os
@@ -27,10 +27,22 @@ READABLE = {
     "NAME": "name",
     "ARRAY_OPEN": "'(",
     "ARRAY_CLOSE": ")",
+    "EXPR_OPEN": "$[",
+    "EXPR_CLOSE": "]",
+    "OPERATOR": "operator + - * /",
     "EQUAL": "=",
     "LET": "let",
     "$END": "end of input",
 }
+
+
+@dataclass
+class Expression:
+    """Константное выражение $[...] в постфиксной форме."""
+
+    tokens: List[Token]
+    line: int
+    column: int
 
 
 @dataclass
@@ -41,12 +53,12 @@ class Declaration:
     value: "Value"
 
 
-Value = Union[int, list]
-Statement = Union[Declaration, int, list]
+Value = Union[int, list, Expression]
+Statement = Union[Declaration, int, list, Expression]
 
 
 class ToSyntax(Transformer):
-    """Превращает дерево Lark в объекты Declaration и list."""
+    """Превращает дерево Lark в объекты Declaration, Expression, list."""
 
     def start(self, children: list) -> List[Statement]:
         """Весь текст: список объявлений и значений."""
@@ -59,6 +71,11 @@ class ToSyntax(Transformer):
     def array(self, children: list) -> list:
         """Массив: значения между '( и )."""
         return [child for child in children if not isinstance(child, Token)]
+
+    def expression(self, children: list) -> Expression:
+        """Выражение: токены между $[ и ]."""
+        opening = children[0]
+        return Expression(children[1:-1], opening.line, opening.column)
 
     def declaration(self, children: list) -> Declaration:
         """Объявление константы."""
