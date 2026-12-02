@@ -4,8 +4,8 @@
 языке из стандартного ввода, проверяет синтаксис, вычисляет константы
 и записывает результат в файл XML. Путь к файлу задаётся ключом `-o`.
 
-Текущее состояние: **этап 4** — функции `mod()` и `abs()` в константных
-выражениях.
+Текущее состояние: **этап 5** — примеры конфигураций из трёх предметных
+областей.
 
 ## 1. Общее описание
 
@@ -138,7 +138,7 @@
 |---|---|---|
 | Установить Lark | `install.bat` | `./install.sh` |
 | Тесты | `test.bat` | `./test.sh` |
-| Перевести файл | `run.bat -o out.xml < examples\basics.conf` | `./run.sh -o out.xml < examples/basics.conf` |
+| Перевести файл | `run.bat -o out.xml < examples\web_server.conf` | `./run.sh -o out.xml < examples/web_server.conf` |
 | Примеры | `examples\demo.bat` | `sh examples/demo.sh` |
 | Все ошибки | `examples\errors.bat` | `sh examples/errors.sh` |
 
@@ -163,6 +163,74 @@ let rest = $[size 3 mod() -20 abs() +]
 
 `half` = 5, `list` = `'( 1 -2 '( 3 '( ) ) 5 )`, `rest` = 10 mod 3 + 20 = 21.
 Последние две строки — значения без имени, в XML это `<value>`.
+
+### Веб-сервер (`examples/web_server.conf`)
+
+```text
+; Веб-сервер: порты, процессы, тайм-ауты
+let cores = 8
+let base_port = 8000
+let workers = $[cores 2 +]
+let max_connections = $[workers 1024 *]
+let ports = '( $[base_port] $[base_port 80 +] $[base_port 443 +] )
+let rate_limit = $[max_connections workers / 10 /]
+```
+
+Фрагмент результата:
+
+```xml
+  <constant name="ports">
+    <array>
+      <number>8000</number>
+      <number>8080</number>
+      <number>8443</number>
+    </array>
+  </constant>
+  <constant name="rate_limit">
+    <number>102</number>
+  </constant>
+```
+
+### Уровень игры (`examples/game_level.conf`)
+
+Поле 64 × 48, волны врагов, точка появления игрока в центре,
+`mod()` для сдвига узора препятствий, `abs()` для штрафа:
+
+```text
+let cells = $[width height *]
+let waves = '( $[first_wave] $[first_wave 5 +] $[first_wave 10 +] $[first_wave 15 +] )
+let spawn = '( $[width 2 /] $[height 2 /] )
+let obstacle_shift = $[cells obstacle_step mod()]
+let penalty_points = $[fall_penalty abs()]
+let rewards = '( 500 $[cells 10 /] '( 1 3 ) )
+```
+
+### Умная теплица (`examples/greenhouse.conf`)
+
+Диапазоны температуры днём и ночью, массив из массивов-констант, полив
+и освещение:
+
+```text
+let day_range = '( $[target_temp 2 -] $[target_temp 2 +] )
+let night_range = '( $[target_temp night_drop - 2 -] $[target_temp night_drop -] )
+let ranges = '( $[day_range] $[night_range] )
+let daily_water = $[litres_per_bed beds * 3 *]
+```
+
+```xml
+  <constant name="ranges">
+    <array>
+      <array>
+        <number>22</number>
+        <number>26</number>
+      </array>
+      <array>
+        <number>16</number>
+        <number>18</number>
+      </array>
+    </array>
+  </constant>
+```
 
 ### Ошибка
 
